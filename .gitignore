@@ -1,9 +1,28 @@
-﻿.venv/
+# Virtual environment
+.venv/
+venv/
 __pycache__/
 *.pyc
+*.pyo
+
+# Data (dataset është i madh, rishkarkohet nga FastF1)
 data/cache/
 data/f1_lap_data_train_full.csv
+data/race_times_ranked.csv
+
+# Models (rikrijohen nga train_script.py)
 models_saved/*.pkl
+
+# Outputs (rikrijohen nga skriptet)
 outputs/*.csv
 outputs/*.txt
+outputs/*.png
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
 .DS_Store
+Thumbs.db
