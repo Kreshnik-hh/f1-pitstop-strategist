@@ -1,0 +1,26 @@
+# CORE DATA HANDLING
+numpy==1.26.4               # Operacione numerike
+pandas==2.1.4               # DataFrame (versioni i fundit që mbështet Python 3.10)
+
+# FASTF1 - API Për F1 (kërkon Python 3.10+)
+fastf1==3.0.5               # Shkarkimi i telemetrisë, lap data, weather
+
+# VISUALIZATION
+matplotlib==3.8.2           # Grafikë statikë
+seaborn==0.13.0             # Vizualizim statistikor
+plotly==5.18.0              # Grafikë interaktivë për Dashboard
+
+# MACHINE LEARNING
+scikit-learn==1.3.2         # LinearRegression, RandomForest, StandardScaler, TimeSeriesSplit
+xgboost==2.0.3              # XGBoost Regressor
+
+# DASHBOARD
+streamlit==1.29.0           # Ndërfaqja Web
+
+# UTILITIES
+joblib==1.3.2               # Ruajtja/Leximi i modeleve
+python-dotenv==1.0.0        # Menaxhimi i variablave të mjedisit (opsional)
+pytest==7.4.3               # Testimi
+
+
+

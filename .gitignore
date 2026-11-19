@@ -1,0 +1,9 @@
+﻿.venv/
+__pycache__/
+*.pyc
+data/cache/
+data/f1_lap_data_train_full.csv
+models_saved/*.pkl
+outputs/*.csv
+outputs/*.txt
+.DS_Store
