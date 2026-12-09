@@ -1,3 +1,4 @@
+
 import numpy as np
 import pandas as pd
 import logging
@@ -6,10 +7,14 @@ logger = logging.getLogger(__name__)
 
 
 class PitStopSimulator:
-    def __init__(self, model, scaler, feature_columns):
+    def __init__(self, model, scaler, feature_columns, bias=0.0):
+
         self.model = model
         self.scaler = scaler
         self.feature_columns = feature_columns
+        self.bias = bias
+
+
         self.pit_lane_time = 22.0
         self.out_lap_penalty = 2.5
         self.sc_time_multiplier = 1.4
@@ -42,7 +47,9 @@ class PitStopSimulator:
                 X[col] = 0
         X = X[self.feature_columns].fillna(0)
 
-        return self.model.predict(X)[0]
+
+        raw_pred = self.model.predict(X)[0]
+        return raw_pred + self.bias
 
 
     def project_stint(self, start_lap, end_lap, compound, tyre_start_age=1,
@@ -98,75 +105,75 @@ class PitStopSimulator:
 
 
     def simulate_strategy(self, total_laps, compounds, pit_windows,
-                              initial_pos=10, track_temp=30,
-                              sc_lap=None, sc_duration=4,
-                              vsc_lap=None, vsc_duration=3):
-
-            if len(compounds) != len(pit_windows) + 1:
-                raise ValueError("Numri i përbërjeve duhet të jetë një më shumë se pit-stop-et.")
-
-            total_time = 0
-            stint_start_lap = 1
-            fuel_start = 100
-
-            sc_laps = set()
-            if sc_lap is not None:
-                sc_laps = set(range(sc_lap, sc_lap + sc_duration))
-
-            vsc_laps = set()
-            if vsc_lap is not None:
-                vsc_laps = set(range(vsc_lap, vsc_lap + vsc_duration))
-
-            for idx, pit_lap in enumerate(pit_windows + [total_laps + 1]):
-                compound = compounds[idx]
-                pitstop_count = idx
-
-                for lap in range(stint_start_lap, pit_lap):
-                    tyre_age = lap - stint_start_lap + 1
-                    fuel_load = max(0, fuel_start - (lap - 1) * 2.5)
+                          initial_pos=10, track_temp=30,
+                          sc_lap=None, sc_duration=4,
+                          vsc_lap=None, vsc_duration=3):
 
 
-                    safety_car_flag = 1 if (lap in sc_laps or lap in vsc_laps) else 0
+        if len(compounds) != len(pit_windows) + 1:
+            raise ValueError("Numri i përbërjeve duhet të jetë një më shumë se pit-stop-et.")
 
-                    base_time = self.predict_lap(
-                        lap_num=lap,
-                        tyre_age=tyre_age,
-                        compound=compound,
-                        position=initial_pos,
-                        track_temp=track_temp,
-                        fuel_load=fuel_load,
-                        pitstop_count=pitstop_count,
-                        safety_car=safety_car_flag
-                    )
+        total_time = 0
+        stint_start_lap = 1
+        fuel_start = 100
+
+        sc_laps = set()
+        if sc_lap is not None:
+            sc_laps = set(range(sc_lap, sc_lap + sc_duration))
+
+        vsc_laps = set()
+        if vsc_lap is not None:
+            vsc_laps = set(range(vsc_lap, vsc_lap + vsc_duration))
+
+        for idx, pit_lap in enumerate(pit_windows + [total_laps + 1]):
+            compound = compounds[idx]
+            pitstop_count = idx
+
+            for lap in range(stint_start_lap, pit_lap):
+                tyre_age = lap - stint_start_lap + 1
+                fuel_load = max(0, fuel_start - (lap - 1) * 2.5)
+
+                safety_car_flag = 1 if (lap in sc_laps or lap in vsc_laps) else 0
+
+                base_time = self.predict_lap(
+                    lap_num=lap,
+                    tyre_age=tyre_age,
+                    compound=compound,
+                    position=initial_pos,
+                    track_temp=track_temp,
+                    fuel_load=fuel_load,
+                    pitstop_count=pitstop_count,
+                    safety_car=safety_car_flag
+                )
+
+                if lap in sc_laps:
+                    lap_time = base_time * self.sc_time_multiplier
+                elif lap in vsc_laps:
+                    lap_time = base_time * 1.25
+                else:
+                    lap_time = base_time
+                    if lap == stint_start_lap and idx > 0:
+                        lap_time += self.out_lap_penalty
+
+                total_time += lap_time
 
 
-                    if lap in sc_laps:
-                        lap_time = base_time * self.sc_time_multiplier
-                    elif lap in vsc_laps:
-                        lap_time = base_time * 1.25
-                    else:
-                        lap_time = base_time
-                        if lap == stint_start_lap and idx > 0:
-                            lap_time += self.out_lap_penalty
+            if idx < len(pit_windows):
+                if pit_lap in sc_laps or pit_lap + 1 in sc_laps:
+                    total_time += self.sc_pit_penalty
+                elif pit_lap in vsc_laps or pit_lap + 1 in vsc_laps:
+                    total_time += 14.0
+                else:
+                    total_time += self.pit_lane_time
+                stint_start_lap = pit_lap + 1
+                fuel_start = max(0, 100 - pit_lap * 2.5)
 
-                    total_time += lap_time
-
-
-                if idx < len(pit_windows):
-                    if pit_lap in sc_laps or pit_lap + 1 in sc_laps:
-                        total_time += self.sc_pit_penalty
-                    elif pit_lap in vsc_laps or pit_lap + 1 in vsc_laps:
-                        total_time += 14.0
-                    else:
-                        total_time += self.pit_lane_time
-                    stint_start_lap = pit_lap + 1
-                    fuel_start = max(0, 100 - pit_lap * 2.5)
-
-            return total_time
+        return total_time
 
 
     def find_optimal(self, total_laps, track_temp=30,
-                     sc_lap=None, sc_duration=4, forced_compound=None):
+                     sc_lap=None, sc_duration=4, forced_compound=None,
+                     initial_pos=10):
 
         best_time = float('inf')
         best_strategy = None
@@ -187,8 +194,7 @@ class PitStopSimulator:
 
         for compounds in compound_options:
             if len(set(compounds)) < 2:
-                logger.warning(
-                    f"⚠️ Strategjia {compounds} shkel rregullin e F1 (vetëm 1 përbërje). Duke e anashkaluar.")
+                logger.warning(f"⚠️ Strategjia {compounds} shkel rregullin e F1.")
                 continue
 
             num_stops = len(compounds) - 1
@@ -196,6 +202,7 @@ class PitStopSimulator:
                 for pit_lap in range(15, total_laps - 10, 2):
                     t = self.simulate_strategy(
                         total_laps, compounds, [pit_lap],
+                        initial_pos=initial_pos,
                         track_temp=track_temp,
                         sc_lap=sc_lap, sc_duration=sc_duration
                     )
@@ -213,6 +220,7 @@ class PitStopSimulator:
                     for pit2 in range(pit1 + 8, total_laps - 5, 3):
                         t = self.simulate_strategy(
                             total_laps, compounds, [pit1, pit2],
+                            initial_pos=initial_pos,
                             track_temp=track_temp,
                             sc_lap=sc_lap, sc_duration=sc_duration
                         )
@@ -227,4 +235,3 @@ class PitStopSimulator:
                             }
 
         return best_strategy
-
