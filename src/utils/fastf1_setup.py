@@ -3,23 +3,17 @@ import os
 import logging
 from pathlib import Path
 
-# Konfiguro logging
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Rrënja e projektit = një nivel sipër src/utils/
+
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _DEFAULT_CACHE_DIR = _PROJECT_ROOT / 'data' / 'cache'
 
 
 def setup_fastf1(cache_dir=None):
-    """
-    Aktivizon cache-in e FastF1 dhe verifikon që direktoriumi ekziston.
-    Cache-i ruan të dhënat e telemetrisë dhe sesioneve për të shmangur shkarkimet e përsëritura.
 
-    Nëse cache_dir nuk jepet, përdoret <project_root>/data/cache, pavarësisht
-    nga direktoriumi ku është nisur Streamlit.
-    """
     try:
         if cache_dir is None:
             cache_dir = _DEFAULT_CACHE_DIR
@@ -34,7 +28,7 @@ def setup_fastf1(cache_dir=None):
 
 
 def clear_cache(cache_dir=None):
-    """Fshin cache-in nëse ka korruptim."""
+
     import shutil
     if cache_dir is None:
         cache_dir = _DEFAULT_CACHE_DIR
@@ -45,11 +39,8 @@ def clear_cache(cache_dir=None):
 
 
 def get_race_session_safe(year, gp, session_type='R', max_retries=2):
-    """
-    Merr sesionin e garës. Nëse dështon, provon përsëri.
-    session_type: 'R' = Race, 'Q' = Qualifying, 'S' = Sprint
-    """
-    setup_fastf1()  # Aktivizo cache-in
+
+    setup_fastf1()
     for attempt in range(max_retries):
         try:
             session = fastf1.get_session(year, gp, session_type)

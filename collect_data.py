@@ -1,8 +1,5 @@
 
-"""
-Skripti për mbledhjen e të dhënave historike të F1.
-Ekzekuto vetëm një herë: python collect_data.py
-"""
+
 from src.data_pipeline.batch_collector import create_full_training_dataset
 from src.utils.fastf1_setup import setup_fastf1
 import logging

@@ -5,7 +5,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Lista e garave për trajnim
+
 TRAIN_RACES = [
     'Monaco', 'Monza', 'Silverstone', 'Spa', 'Hungary',
     'Austria', 'Bahrain', 'Australia', 'Japan', 'USA',
@@ -15,7 +15,7 @@ TRAIN_RACES = [
 
 
 def collect_season_data(year, races=TRAIN_RACES):
-    """Mbledh të dhëna për një sezon të tërë."""
+
     all_data = []
     for gp in races:
         try:
@@ -35,7 +35,7 @@ def collect_season_data(year, races=TRAIN_RACES):
 
 
 def create_full_training_dataset():
-    """Mbledh të dhënat nga 2018 deri 2023 dhe i ruan."""
+
     all_years = []
     for year in range(2018, 2025):
         logger.info(f"===== Sezoni {year} =====")

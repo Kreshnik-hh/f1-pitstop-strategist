@@ -1,16 +1,9 @@
-"""
-Figura 5 — Krahasimi i kohës së parashikuar vs. aktuale (XGBoost).
-Gjeneron një figurë 2×2 me:
-  (TL) scatter parashikim vs aktual
-  (TR) dendësi 2D
-  (BL) histogram i residualeve
-  (BR) buckets saktësie
-"""
+
 import sys
 import os
 from pathlib import Path
 
-# ─── Shto rrënjën e projektit në sys.path ───
+
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_PROJECT_ROOT))
 
@@ -24,10 +17,10 @@ from src.features.feature_engineer import (
     clean_raw_laps, create_advanced_features, prepare_X_y,
 )
 
-# Krijo dosjen outputs/ nëse nuk ekziston
+
 os.makedirs('outputs', exist_ok=True)
 
-# ─── Ngarko dhe përgatit të dhënat ───
+
 print("Duke ngarkuar dhe përgatitur të dhënat...")
 df = pd.read_csv('data/f1_lap_data_train_full.csv')
 df = create_advanced_features(clean_raw_laps(df))
@@ -42,21 +35,17 @@ if len(y_test) == 0:
         "Kontrollo që f1_lap_data_train_full.csv përmban sezonet e reja."
     )
 
-# ─── Parashikim ───
 model = joblib.load('models_saved/XGBoost.pkl')
 y_pred = model.predict(X_test)
 
-# ─── Metrikat ───
 rmse = mean_squared_error(y_test, y_pred, squared=False)
 mae  = mean_absolute_error(y_test, y_pred)
 r2   = r2_score(y_test, y_pred)
 print(f"RMSE={rmse:.3f}s  MAE={mae:.3f}s  R²={r2:.3f}  N={len(y_test)}")
 
-# ─── Figura 2×2 ───
 fig, axes = plt.subplots(2, 2, figsize=(14, 10))
 lims = [min(y_test.min(), y_pred.min()), max(y_test.max(), y_pred.max())]
 
-# (top-left) Parashikim vs Aktual
 axes[0, 0].scatter(y_test, y_pred, s=4, alpha=0.4, c='steelblue')
 axes[0, 0].plot(lims, lims, 'k--', lw=1, label='Ideal (y = x)')
 axes[0, 0].set_xlabel('Koha aktuale (s)')
@@ -64,7 +53,6 @@ axes[0, 0].set_ylabel('Koha e parashikuar (s)')
 axes[0, 0].set_title(f'Parashikim vs Aktual\nRMSE={rmse:.3f}s | R²={r2:.3f}')
 axes[0, 0].legend(loc='upper left')
 
-# (top-right) Dendësi 2D
 hb = axes[0, 1].hist2d(y_test, y_pred, bins=80, cmap='YlOrRd')
 axes[0, 1].plot(lims, lims, 'k--', lw=1)
 axes[0, 1].set_xlabel('Koha aktuale (s)')
@@ -72,7 +60,6 @@ axes[0, 1].set_ylabel('Koha e parashikuar (s)')
 axes[0, 1].set_title(f'Dendësia e parashikimeve\nMAE={mae:.3f}s | Mostra={len(y_test)}')
 plt.colorbar(hb[3], ax=axes[0, 1], label='Numri i xhirove')
 
-# (bottom-left) Residualet
 res = y_test.values - y_pred
 axes[1, 0].hist(res, bins=80, color='green', alpha=0.7)
 axes[1, 0].axvline(res.mean(), color='red', linestyle='--',
@@ -83,7 +70,6 @@ axes[1, 0].set_ylabel('Numri i xhirove')
 axes[1, 0].set_title(f'Shpërndarja e gabimeve\nσ = {res.std():.3f}s')
 axes[1, 0].legend()
 
-# (bottom-right) Buckets saktësie
 buckets = pd.cut(
     np.abs(res),
     [0, 0.1, 0.3, 0.5, 1.0, 2.0, np.inf],

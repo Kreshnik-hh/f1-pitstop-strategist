@@ -1,7 +1,4 @@
-"""
-Generates Tabela B.1 — Statistical comparison of prediction models.
-Wilcoxon signed-rank tests on absolute errors across all 22,076 test laps.
-"""
+
 import sys, os
 from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -19,14 +16,12 @@ from src.features.feature_engineer import (
 
 os.makedirs('outputs', exist_ok=True)
 
-# ─── Load data ───
 df_raw  = pd.read_csv('data/f1_lap_data_train_full.csv')
 df_feat = create_advanced_features(clean_raw_laps(df_raw))
 X, y    = prepare_X_y(df_feat)
 test_mask = df_feat['Year'] >= 2024
 X_test, y_test = X[test_mask], y[test_mask].values
 
-# ─── Predictions from all three models ───
 scaler = joblib.load('models_saved/scaler.pkl')
 X_test_scaled = scaler.transform(X_test)
 
@@ -40,10 +35,9 @@ preds = {
     for name, m in models.items()
 }
 
-# ─── Absolute errors per lap ───
+
 errors = {name: np.abs(y_test - pred) for name, pred in preds.items()}
 
-# ─── Wilcoxon signed-rank tests (paired) ───
 def interpret_p(p):
     if p < 0.001:  return "p < 0.001 ***"
     if p < 0.01:   return f"p = {p:.3f} **"
@@ -74,18 +68,18 @@ for a, b in pairs:
 
 df_tbl = pd.DataFrame(rows)
 
-# ─── Print ───
+
 print("=" * 90)
 print("TABELA B.1 — KRAHASIMI STATISTIKOR I MODELEVE (testi Wilcoxon mbi gabimet absolute)")
 print("=" * 90)
 print(f"Mostra test: {len(y_test):,} xhiro  |  Ndarja: 2024–2025\n")
 print(df_tbl.to_string(index=False))
 
-# ─── Save ───
+
 df_tbl.to_csv('outputs/Tabela_B1.csv', index=False)
 print("\n→ Saved to outputs/Tabela_B1.csv")
 
-# ─── Bonus: descriptive stats table for context ───
+
 print("\n" + "=" * 90)
 print("TABELA B.1a — METRIKAT PËRSHKRUESE TË MODELEVE")
 print("=" * 90)

@@ -12,9 +12,6 @@ import fastf1
 import sys
 import os
 
-# ═══════════════════════════════════════════════════════════
-# Shto projektin në sys.path (VETËM NJË HERË!)
-# ═══════════════════════════════════════════════════════════
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.utils.fastf1_setup import setup_fastf1
@@ -25,23 +22,17 @@ from src.utils.time_formatter import (
     format_total_race_time,
 )
 
-# ═══════════════════════════════════════════════════════════
-# set_page_config DUHET të jetë komanda e parë Streamlit!
-# ═══════════════════════════════════════════════════════════
+
 st.set_page_config(
     page_title="PitStop AI Strategist",
     page_icon="🏎️",
     layout="wide"
 )
 
-# ═══════════════════════════════════════════════════════════
-# Tani aktivizo cache-in e FastF1 (idempotent, i lirë)
-# ═══════════════════════════════════════════════════════════
+
 setup_fastf1()
 
-# ============================================================
-# NGARKIMI I MODELEVE
-# ============================================================
+
 @st.cache_resource
 def load_saved_models():
     try:
@@ -56,9 +47,7 @@ def load_saved_models():
 
 model, scaler, feature_cols = load_saved_models()
 
-# ============================================================
-# SIDEBAR
-# ============================================================
+
 st.sidebar.header("Parametrat e Garës")
 year = st.sidebar.selectbox("Sezoni", list(range(2018, 2026)), index=6)
 gp = st.sidebar.selectbox(
@@ -70,15 +59,10 @@ gp = st.sidebar.selectbox(
 if feature_cols:
     st.sidebar.success(f"✅ Modeli u ngarkua ")
 
-# ============================================================
-# TABS
-# ============================================================
+
 tab1, tab2, tab3 = st.tabs(["📊 Analiza e Të Dhënave", "🔮 Parashikimi", "🎯 Strategjia"])
 
 
-# ============================================================
-# TAB 1 - ANALIZA E TË DHËNAVE
-# ============================================================
 with tab1:
     st.header("📊 Analiza e Të Dhënave Historike")
 
@@ -89,9 +73,7 @@ with tab1:
                 session.load(telemetry=False, weather=True, laps=True)
                 laps = session.laps
 
-                # ══════════════════════════════════════════════════
-                # METRIKAT KRYESORE
-                # ══════════════════════════════════════════════════
+
                 col1, col2, col3 = st.columns(3)
                 col1.metric("Xhiro totale", len(laps))
                 col2.metric("Pilotë", len(laps['Driver'].unique()))
@@ -101,9 +83,7 @@ with tab1:
                 # ✅ FORMAT: 1:23.203
                 col3.metric("Xhiro më e shpejtë", format_lap_time(fastest_sec))
 
-                # ══════════════════════════════════════════════════
-                # GRAFIKU I BOXPLOT
-                # ══════════════════════════════════════════════════
+
                 st.subheader("📈 Shpërndarja e kohëve të xhirove")
 
                 df_plot = laps[['Driver', 'LapTime']].dropna().copy()
@@ -115,7 +95,7 @@ with tab1:
                     labels={'LapTime_sec': 'Koha', 'Driver': 'Piloti'}
                 )
 
-                # ✅ Konverto aksin Y në format M:SS.mmm
+
                 fig.update_yaxes(
                     tickvals=np.arange(
                         df_plot['LapTime_sec'].min() - 2,
@@ -132,16 +112,14 @@ with tab1:
                 )
                 st.plotly_chart(fig, use_container_width=True)
 
-                # ══════════════════════════════════════════════════
-                # TOP 10 XHIROT MË TË SHPEJTA
-                # ══════════════════════════════════════════════════
+
                 st.subheader("🏆 Top 10 xhirot më të shpejta")
 
                 top10 = laps[['Driver', 'LapNumber', 'LapTime', 'Compound']].dropna(
                     subset=['LapTime']
                 ).nsmallest(10, 'LapTime').copy()
 
-                # ✅ Formato kohën në M:SS.mmm
+
                 top10['Koha'] = top10['LapTime'].apply(
                     lambda t: format_lap_time(t.total_seconds())
                 )
@@ -156,9 +134,7 @@ with tab1:
                     hide_index=True
                 )
 
-                # ══════════════════════════════════════════════════
-                # KOHËT MESATARE PËR PILOT
-                # ══════════════════════════════════════════════════
+
                 st.subheader("⏱️ Koha mesatare e xhirove sipas pilotit")
 
                 avg_times = laps.groupby('Driver')['LapTime'].mean().dropna()
@@ -175,22 +151,19 @@ with tab1:
 
                 st.dataframe(avg_df, use_container_width=True, hide_index=True)
 
-                # ══════════════════════════════════════════════════
-                # STATISTIKA TË TJERA
-                # ══════════════════════════════════════════════════
+
                 st.subheader("📊 Statistika të tjera")
 
                 s1, s2, s3 = st.columns(3)
 
-                # Koha mesatare e garës
+
                 avg_lap = df_plot['LapTime_sec'].mean()
                 s1.metric("Koha mesatare e xhiros", format_lap_time(avg_lap))
 
-                # Xhiroja më e ngadaltë (pa pit-out)
                 slowest = df_plot['LapTime_sec'].max()
                 s2.metric("Xhiroja më e ngadaltë", format_lap_time(slowest))
 
-                # Devijimi standard
+
                 std_lap = df_plot['LapTime_sec'].std()
                 s3.metric("Devijimi standard", f"±{std_lap:.3f}s")
 
@@ -198,9 +171,7 @@ with tab1:
                 st.error(f"Gabim: {e}")
 
 
-# ============================================================
-# TAB 2 - PARASHIKIMI
-# ============================================================
+
 with tab2:
     st.header("🔮 Parashikimi i Kohës së Xhiros")
 
@@ -242,18 +213,16 @@ with tab2:
 
             pred = model.predict(X_input)[0]
 
-            # ══════════════════════════════════════════════════
-            # REZULTATI I PARASHIKIMIT
-            # ══════════════════════════════════════════════════
+
             st.markdown("---")
             st.subheader("📊 Rezultati i Parashikimit")
 
-            # ✅ Formato kohën në M:SS.mmm
+
             c1, c2 = st.columns(2)
             c1.metric("⏱️ Koha e parashikuar", format_lap_time(pred))
             c2.metric("📐 Në sekonda", f"{pred:.3f}s")
 
-            # Deltat ndaj referencave të ndryshme
+
             st.markdown("### 📏 Diferenca nga referencat")
 
             ref_col1, ref_col2, ref_col3 = st.columns(3)
@@ -266,23 +235,19 @@ with tab2:
                 [ref_col1, ref_col2, ref_col3], references.items()
             ):
                 delta = pred - ref
-                # ✅ Formato delta me shenjë
+
                 col.metric(label, format_lap_time(pred), delta=format_gap(delta))
 
     else:
         st.warning("Modeli nuk u ngarkua. Ekzekuto train_script.py fillimisht.")
 
 
-# ============================================================
-# TAB 3 - STRATEGJIA (I ZGJERUAR)
-# ============================================================
+
 with tab3:
     st.header("🎯 Optimizimi i Strategjisë")
 
     if model is not None:
-        # ─────────────────────────────────────────────────────
-        # PARAMETRAT E GARËS
-        # ─────────────────────────────────────────────────────
+
         col_a, col_b, col_c = st.columns(3)
         with col_a:
             total_laps = st.number_input("Xhiro totale të garës", 50, 80, 70)
@@ -291,9 +256,7 @@ with tab3:
         with col_c:
             initial_pos = st.number_input("Pozicioni fillestar", 1, 20, 10)
 
-        # ─────────────────────────────────────────────────────
-        # KONFIGURIMI I SKENARËVE
-        # ─────────────────────────────────────────────────────
+
         st.markdown("### ⚙️ Konfigurimi i Skenarëve")
 
         scenario_options = st.multiselect(
@@ -309,7 +272,7 @@ with tab3:
             default=['Normal', 'Safety Car — Mes (xhiro 40)']
         )
 
-        # SC i personalizuar
+
         custom_sc_lap = None
         if 'Safety Car i personalizuar' in scenario_options:
             custom_sc_lap = st.number_input(
@@ -317,15 +280,11 @@ with tab3:
                 5, total_laps - 5, 35
             )
 
-        # ─────────────────────────────────────────────────────
-        # BUTONI KRYESOR
-        # ─────────────────────────────────────────────────────
+
         if st.button("🚀 Kërko Strategjitë Optimale", type="primary"):
             simulator = PitStopSimulator(model, scaler, feature_cols)
 
-            # ─────────────────────────────────────────────────
-            # 1. STRATEGJIA KRYESORE (NORMAL)
-            # ─────────────────────────────────────────────────
+
             with st.spinner("Duke gjetur strategjinë optimale..."):
                 optimal = simulator.find_optimal(
                     total_laps,
@@ -352,10 +311,7 @@ with tab3:
             m2.metric("Koha mesatare për xhiro", format_lap_time(avg_per_lap))
             m3.metric("Numri i pit-stopeve", len(optimal['pit_laps']))
 
-            # ═══════════════════════════════════════════════════════════
-            # ⭐ E RE: KRAHASIMI ME 3 STRATEGJI ALTERNATIVE
-            # Konfirmon që strategjia e zgjedhur është vërtet më e mira
-            # ═══════════════════════════════════════════════════════════
+
             st.markdown("---")
             st.subheader("📊 Konfirmimi: Strategjia Optimale vs. 3 Alternativa")
             st.caption(
@@ -363,9 +319,7 @@ with tab3:
                 "të mundshme për të konfirmuar që zgjedhja është vërtet optimale."
             )
 
-            # ─────────────────────────────────────────────────────────
-            # Defino 3 strategjitë alternative
-            # ─────────────────────────────────────────────────────────
+
             optimal_compounds = optimal['compounds']
             optimal_pit_laps = optimal['pit_laps']
 
@@ -402,23 +356,23 @@ with tab3:
                 },
             ]
 
-            # Filtro alternativat
+
             alternatives = []
             for alt in all_alternative_candidates:
-                # Skip nëse është identike me optimalen
+
                 if (alt['compounds'] == optimal_compounds and
                         alt['pit_laps'] == optimal_pit_laps):
                     continue
 
-                # Skip nëse shkel rregullin e F1 (1 përbërje)
+
                 if len(set(alt['compounds'])) < 2:
                     continue
 
-                # Skip nëse pit_laps janë të pavlefshme
+
                 if any(p >= total_laps or p < 5 for p in alt['pit_laps']):
                     continue
 
-                # Skip nëse pit_laps nuk janë në rend rritës
+
                 if len(alt['pit_laps']) > 1:
                     if any(alt['pit_laps'][i] >= alt['pit_laps'][i + 1]
                            for i in range(len(alt['pit_laps']) - 1)):
@@ -428,12 +382,10 @@ with tab3:
                 if len(alternatives) >= 3:
                     break
 
-            # ─────────────────────────────────────────────────────────
-            # Simulo çdo alternativë dhe krahaso me optimalen
-            # ─────────────────────────────────────────────────────────
+
             comparison_rows = []
 
-            # Shto strategjinë optimale
+
             comparison_rows.append({
                 'Strategjia': '⭐ OPTIMALE',
                 'Komponimi': ' → '.join(optimal['compounds']),
@@ -443,7 +395,7 @@ with tab3:
                 '_total_sec': optimal['total_time'],
             })
 
-            # Simulo çdo alternativë
+
             with st.spinner("Duke simuluar strategjitë alternative..."):
                 for alt in alternatives:
                     try:
@@ -467,28 +419,26 @@ with tab3:
                         st.warning(f"Gabim në {alt['name']}: {e}")
                         continue
 
-            # Rendit dhe cakto medaljet
+
             comparison_rows.sort(key=lambda x: x['_total_sec'])
             medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣']
             for i, row in enumerate(comparison_rows):
                 row['Renditja'] = medals[i] if i < len(medals) else f'{i + 1}️⃣'
 
-            # Krijo DataFrame
+
             df_comparison = pd.DataFrame(comparison_rows)[
                 ['Renditja', 'Strategjia', 'Komponimi', 'Pit-stops',
                  'Koha totale', 'Delta vs Optimale']
             ]
 
-            # Shfaq tabelën
+
             st.dataframe(
                 df_comparison,
                 use_container_width=True,
                 hide_index=True
             )
 
-            # ─────────────────────────────────────────────────────────
-            # Verifikim: konfirmo që optimalja është vërtet më e mira
-            # ─────────────────────────────────────────────────────────
+
             is_truly_optimal = all(
                 row['_total_sec'] >= optimal['total_time'] - 0.01
                 for row in comparison_rows
@@ -509,9 +459,7 @@ with tab3:
                     "⚠️ Kujdes: U gjet një alternativë më e shpejtë se strategjia e rekomanduar!"
                 )
 
-            # ─────────────────────────────────────────────────────────
-            # Grafiku krahasues me bare
-            # ─────────────────────────────────────────────────────────
+
             st.markdown("#### 📈 Krahasimi Vizual")
 
             fig_compare = go.Figure(data=[
@@ -543,7 +491,7 @@ with tab3:
                 showlegend=False
             )
 
-            # Formatimi i aksit Y me M:SS.mmm
+
             min_y = min(row['_total_sec'] for row in comparison_rows) - 20
             max_y = max(row['_total_sec'] for row in comparison_rows) + 20
             tick_vals = np.linspace(min_y, max_y, 6)
@@ -554,9 +502,7 @@ with tab3:
 
             st.plotly_chart(fig_compare, use_container_width=True)
 
-            # ─────────────────────────────────────────────────
-            # 2. KOHËT E PROJEKTUARA PËR ÇDO STINT
-            # ─────────────────────────────────────────────────
+
             st.markdown("---")
             st.subheader("⏱️ Kohët e Projektuara për Çdo Stint")
             st.caption(
@@ -564,7 +510,7 @@ with tab3:
                 "Çdo xhiro është e projektuar bazuar në modelin e ML."
             )
 
-            # Gjenero stint-et
+
             compounds_list = optimal['compounds']
             pit_laps = optimal['pit_laps']
             stint_boundaries = [1] + [p + 1 for p in pit_laps]
@@ -593,9 +539,7 @@ with tab3:
                 stint_summaries.append(summary)
                 all_stints.append(stint_df)
 
-            # ─────────────────────────────────────────────────
-            # TABELA PËRMBLEDHËSE E STINTEVE
-            # ─────────────────────────────────────────────────
+
             st.markdown("#### 📋 Përmbledhje e Stinteve")
 
             summary_rows = []
@@ -616,17 +560,15 @@ with tab3:
                 hide_index=True
             )
 
-            # ─────────────────────────────────────────────────
-            # GRAFIKU I KOHËVE TË PROJEKTUARA
-            # ─────────────────────────────────────────────────
+
             st.markdown("#### 📈 Evolucioni i Kohëve të Projektuara")
 
-            # Bashko stint-et për grafik
+
             combined = pd.concat(all_stints, ignore_index=True)
 
             fig_proj = go.Figure()
 
-            # Ngjyrat sipas gomës
+
             compound_colors = {
                 'SOFT': '#FF1801',
                 'MEDIUM': '#FFD700',
@@ -658,7 +600,6 @@ with tab3:
                     customdata=stint_data['ProjectedLapTime'].apply(format_lap_time)
                 ))
 
-            # Vija vertikale për pit-stops
             for pit_lap in pit_laps:
                 fig_proj.add_vline(
                     x=pit_lap,
@@ -675,7 +616,7 @@ with tab3:
                 hovermode='x unified'
             )
 
-            # Formatimi i aksit Y
+
             min_y = combined['ProjectedLapTime'].min() - 1
             max_y = combined['ProjectedLapTime'].max() + 1
             tick_vals = np.linspace(min_y, max_y, 8)
@@ -686,9 +627,7 @@ with tab3:
 
             st.plotly_chart(fig_proj, use_container_width=True)
 
-            # ─────────────────────────────────────────────────
-            # 3. SKENARËT ALTERNATIVË (Safety Car, Aksident)
-            # ─────────────────────────────────────────────────
+
             st.markdown("---")
             st.subheader("🚨 Skenarët Alternativë (Safety Car / Aksident)")
             st.caption(
@@ -696,7 +635,7 @@ with tab3:
                 "Sistemi rillogarit strategjinë për secilin skenar."
             )
 
-            # Krijo dictionary e skenarëve
+
             scenario_params = {}
             if 'Normal' in scenario_options:
                 scenario_params['Normal'] = {'sc_lap': None, 'sc_duration': 0}
@@ -718,7 +657,7 @@ with tab3:
                     'sc_lap': custom_sc_lap, 'sc_duration': 4
                 }
 
-            # Llogarit çdo skenar
+
             scenario_results = {}
             with st.spinner("Duke simuluar skenarët alternativë..."):
                 for name, params in scenario_params.items():
@@ -733,9 +672,7 @@ with tab3:
                         result['sc_lap'] = params['sc_lap']
                         scenario_results[name] = result
 
-            # ─────────────────────────────────────────────────
-            # TABELA KRAHASUESE E SKENARËVE
-            # ─────────────────────────────────────────────────
+
             if scenario_results:
                 baseline_time = scenario_results.get('Normal', {}).get(
                     'total_time', optimal['total_time']
@@ -761,9 +698,7 @@ with tab3:
                     hide_index=True
                 )
 
-                # ─────────────────────────────────────────────────
-                # GRAFIKU KRAHASUES I SKENARËVE
-                # ─────────────────────────────────────────────────
+
                 st.markdown("#### 📊 Krahasimi i Kohëve Totale")
 
                 fig_scen = px.bar(
@@ -786,9 +721,7 @@ with tab3:
                 )
                 st.plotly_chart(fig_scen, use_container_width=True)
 
-                # ─────────────────────────────────────────────────
-                # DETAJET E ÇDO SKENARI
-                # ─────────────────────────────────────────────────
+
                 st.markdown("#### 🔍 Detajet e Skenarëve")
 
                 for name, res in scenario_results.items():
@@ -806,7 +739,7 @@ with tab3:
                                 f"~{simulator.pit_lane_time}s në ~{simulator.sc_pit_penalty}s."
                             )
 
-                        # Projektimi i kohëve për këtë skenar
+
                         stint_bounds = [1] + [p + 1 for p in res['pit_laps']]
                         stint_ends_sc = res['pit_laps'] + [total_laps]
 
@@ -839,7 +772,7 @@ with tab3:
                             hide_index=True
                         )
 
-                        # Rekomandimi
+
                         if name != 'Normal' and res['total_time'] < baseline_time:
                             st.success(
                                 f"💡 Ky skenar është **{format_gap(baseline_time - res['total_time'])} "

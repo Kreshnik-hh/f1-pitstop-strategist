@@ -18,7 +18,7 @@ model  = joblib.load('models_saved/XGBoost.pkl')
 scaler = joblib.load('models_saved/scaler.pkl')
 cols   = joblib.load('models_saved/feature_columns.pkl')
 
-# ─── 1. Llogaritja e Bias-it VETËM mbi Validation (2023) ───
+
 print("Duke llogaritur bias-in e modelit mbi validimin (2023)...")
 df_raw  = pd.read_csv('data/f1_lap_data_train_full.csv')
 df_feat = create_advanced_features(clean_raw_laps(df_raw))
@@ -39,7 +39,7 @@ class BiasCorrectedSimulator(PitStopSimulator):
 
 sim = BiasCorrectedSimulator(model, scaler, cols, bias)
 
-# ─── 2. Testimi i strategjive mbi Test (2024-2025) ───
+
 TEST_RACES = [
     (2024, 'Bahrain'), (2024, 'Monaco'), (2024, 'Monza'),
     (2024, 'Silverstone'), (2024, 'Spa'), (2024, 'Hungary'),

@@ -10,11 +10,10 @@ df = (pd.DataFrame({'Feature': cols, 'Importance': imp})
         .sort_values('Importance', ascending=False)
         .reset_index(drop=True))
 
-# ---- CSV for exact values in thesis text ----
 df.to_csv('outputs/Figura_2_importance.csv', index=False)
 print(df.to_string(index=False))
 
-# ---- Bar chart (top 15) ----
+
 plt.figure(figsize=(10, 7))
 sns.barplot(data=df.head(15), y='Feature', x='Importance', palette='viridis')
 plt.title('Top 15 Karakteristika më të Rëndësishme (XGBoost)')
@@ -22,7 +21,7 @@ plt.xlabel('Rëndësia relative (%)')
 plt.tight_layout()
 plt.savefig('outputs/Figura_2_bar.png', dpi=300)
 
-# ---- Pie chart (grouped) ----
+
 groups = {
     'Safety Car':       df[df.Feature == 'SafetyCar'].Importance.sum(),
     'Përbërja e Gomave': df[df.Feature.str.startswith('Tyre_') & (df.Feature != 'TyreAge') & (df.Feature != 'TyreDegradation')].Importance.sum(),

@@ -1,7 +1,4 @@
-"""
-Modul për trajnimin e modeleve të Mësimit Makinerik.
-Përfshin: Linear Regression, Random Forest, XGBoost.
-"""
+
 import pandas as pd
 import numpy as np
 import os
@@ -18,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 class ModelTrainer:
-    """Klasa për trajnimin dhe vlerësimin e modeleve parashikuese."""
+
 
     def __init__(self, X, y):
         self.X = X
@@ -28,11 +25,8 @@ class ModelTrainer:
         self.results = {}
 
     def train_all(self, X_train, y_train, X_test, y_test):
-        """Trajnon të tre modelet me GridSearchCV për tuning."""
 
-        # ═══════════════════════════════════════════════════════
-        # 1. REGRESION LINEAR (me StandardScaler)
-        # ═══════════════════════════════════════════════════════
+
         logger.info("Trajnimi i Linear Regression...")
         print("Trajnimi i Linear Regression...")
 
@@ -44,9 +38,7 @@ class ModelTrainer:
         self.models['LinearRegression'] = lr
         self.evaluate(lr, X_test_scaled, y_test, 'LinearRegression')
 
-        # ═══════════════════════════════════════════════════════
-        # 2. RANDOM FOREST me GridSearchCV
-        # ═══════════════════════════════════════════════════════
+
         logger.info("Random Forest - GridSearchCV...")
         print("Random Forest - GridSearchCV...")
 
@@ -56,7 +48,6 @@ class ModelTrainer:
             'min_samples_split': [5, 10]
         }
 
-        # Nën-mostër për shpejtësi (GridSearchCV është i ngadaltë)
         sample_size = min(50000, len(X_train))
         X_train_sample = X_train.iloc[:sample_size]
         y_train_sample = y_train.iloc[:sample_size]
@@ -75,7 +66,7 @@ class ModelTrainer:
         print(f"✅ RF parametrat më të mirë: {rf_grid.best_params_}")
         logger.info(f"RF parametrat më të mirë: {rf_grid.best_params_}")
 
-        # Ritrajno me parametrat optimal në të gjithë dataset-in
+
         rf = RandomForestRegressor(
             **rf_grid.best_params_,
             random_state=42,
@@ -85,9 +76,7 @@ class ModelTrainer:
         self.models['RandomForest'] = rf
         self.evaluate(rf, X_test, y_test, 'RandomForest')
 
-        # ═══════════════════════════════════════════════════════
-        # 3. XGBOOST me GridSearchCV
-        # ═══════════════════════════════════════════════════════
+
         logger.info("XGBoost - GridSearchCV...")
         print("XGBoost - GridSearchCV...")
 
@@ -111,7 +100,7 @@ class ModelTrainer:
         print(f"✅ XGB parametrat më të mirë: {xgb_grid.best_params_}")
         logger.info(f"XGB parametrat më të mirë: {xgb_grid.best_params_}")
 
-        # Ritrajno me parametrat optimal
+
         xgb_model = xgb.XGBRegressor(
             **xgb_grid.best_params_,
             subsample=0.8,
@@ -127,7 +116,7 @@ class ModelTrainer:
         return self.models
 
     def evaluate(self, model, X_test, y_test, name):
-        """Vlerëson performancën e një modeli me RMSE, MAE, R²."""
+
         y_pred = model.predict(X_test)
 
         rmse = np.sqrt(mean_squared_error(y_test, y_pred))
@@ -146,7 +135,7 @@ class ModelTrainer:
         return self.results[name]
 
     def save_all(self, path='models_saved/'):
-        """Ruan të gjitha modelet dhe scaler-in në disk."""
+
         os.makedirs(path, exist_ok=True)
 
         for name, model in self.models.items():
@@ -154,7 +143,7 @@ class ModelTrainer:
             joblib.dump(model, filepath)
             print(f"✅ U ruajt: {filepath}")
 
-        # Ruaj scaler-in
+
         scaler_path = f"{path}scaler.pkl"
         joblib.dump(self.scaler, scaler_path)
         print(f"✅ U ruajt: {scaler_path}")
@@ -162,5 +151,5 @@ class ModelTrainer:
         logger.info(f"Modelet u ruajtën në {path}")
 
     def get_results(self):
-        """Kthen rezultatet si DataFrame për raportim."""
+
         return pd.DataFrame(self.results).T

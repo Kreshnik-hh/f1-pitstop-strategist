@@ -1,10 +1,7 @@
-"""
-Modul për formatimin e kohëve në stilin F1: M:SS.mmm
-"""
 
 
 def _is_nan(value):
-    """Kontroll i sigurt për NaN pa importuar pandas."""
+
     try:
         return value is None or value != value
     except Exception:
@@ -12,13 +9,7 @@ def _is_nan(value):
 
 
 def format_lap_time(seconds, show_ms=True):
-    """
-    Konverton sekondat në formatin F1: M:SS.mmm
-    Shembuj:
-        83.203   -> "1:23.203"
-        103.121  -> "1:43.121"
-        3661.5   -> "1:01:01.500"
-    """
+
     if _is_nan(seconds):
         return "N/A"
 
@@ -45,13 +36,7 @@ def format_lap_time(seconds, show_ms=True):
 
 
 def format_gap(seconds):
-    """
-    Format për diferenca kohore (delta).
-    Shembuj:
-        +0.234  -> "+0.234s"
-        -1.567  -> "-1.567s"
-        +65.4   -> "+1:05.400"
-    """
+
     if _is_nan(seconds):
         return "N/A"
 
@@ -62,12 +47,7 @@ def format_gap(seconds):
 
 
 def format_total_race_time(seconds):
-    """
-    Format për kohën totale të garës: H:MM:SS.mmm ose M:SS.mmm
-    Shembuj:
-        5534.3  -> "1:32:14.300"
-        554.3   -> "9:14.300"
-    """
+
     if _is_nan(seconds):
         return "N/A"
 

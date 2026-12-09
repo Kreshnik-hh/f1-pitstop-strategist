@@ -10,14 +10,12 @@ class PitStopSimulator:
         self.model = model
         self.scaler = scaler
         self.feature_columns = feature_columns
-        self.pit_lane_time = 22.0       # Koha e humbur në pit normal
-        self.out_lap_penalty = 2.5      # Dënimi për xhiron e parë pas pit
-        self.sc_time_multiplier = 1.4   # Koha e xhiros nën SC (~40% më e ngadaltë)
-        self.sc_pit_penalty = 8.0       # Koha e humbur në pit gjatë SC
+        self.pit_lane_time = 22.0
+        self.out_lap_penalty = 2.5
+        self.sc_time_multiplier = 1.4
+        self.sc_pit_penalty = 8.0
 
-    # ═══════════════════════════════════════════════════════════
-    # PARASHIKIMI I NJË XHIROJE TË VETME
-    # ═══════════════════════════════════════════════════════════
+
     def predict_lap(self, lap_num, tyre_age, compound, position,
                     track_temp, fuel_load, pitstop_count, safety_car=0):
         features_dict = {
@@ -46,15 +44,11 @@ class PitStopSimulator:
 
         return self.model.predict(X)[0]
 
-    # ═══════════════════════════════════════════════════════════
-    # PROJEKTIMI I KOHËVE TË ÇDO XHIROJE TË NJË STINTI
-    # ═══════════════════════════════════════════════════════════
+
     def project_stint(self, start_lap, end_lap, compound, tyre_start_age=1,
                       initial_pos=10, track_temp=30, pitstop_count=0,
                       fuel_at_start=100, safety_car=0):
-        """
-        Kthen një DataFrame me kohët e projektuara për çdo xhiro të stintit.
-        """
+
         rows = []
         for lap in range(start_lap, end_lap + 1):
             tyre_age = tyre_start_age + (lap - start_lap)
@@ -86,11 +80,9 @@ class PitStopSimulator:
 
         return pd.DataFrame(rows)
 
-    # ═══════════════════════════════════════════════════════════
-    # PËRMBLEDHJE E STINTIT (MESATARE, BEST, WORST)
-    # ═══════════════════════════════════════════════════════════
+
     def get_stint_summary(self, stint_df):
-        """Kthen përmbledhjen statistikore për një stint."""
+
         times = stint_df['ProjectedLapTime'].values
         return {
             'Compound': stint_df['Compound'].iloc[0],
@@ -104,20 +96,12 @@ class PitStopSimulator:
             'Degradation': float(times[-1] - times[0]) if len(times) > 1 else 0.0
         }
 
-    # ═══════════════════════════════════════════════════════════
-    # SIMULIMI I STRATEGJISË ME MBËSHTETJE PËR SAFETY CAR
-    # ═══════════════════════════════════════════════════════════
+
     def simulate_strategy(self, total_laps, compounds, pit_windows,
                               initial_pos=10, track_temp=30,
                               sc_lap=None, sc_duration=4,
                               vsc_lap=None, vsc_duration=3):
-            """
-            Simulon një strategji me mundësi Safety Car / VSC.
-            - sc_lap: xhiroja kur del SC (ose None)
-            - sc_duration: sa xhiro zgjat SC (default 4)
-            - vsc_lap: xhiroja kur del VSC (ose None)
-            - vsc_duration: sa xhiro zgjat VSC (default 3)
-            """
+
             if len(compounds) != len(pit_windows) + 1:
                 raise ValueError("Numri i përbërjeve duhet të jetë një më shumë se pit-stop-et.")
 
@@ -141,7 +125,7 @@ class PitStopSimulator:
                     tyre_age = lap - stint_start_lap + 1
                     fuel_load = max(0, fuel_start - (lap - 1) * 2.5)
 
-                    # Flag SC/VSC për modelin
+
                     safety_car_flag = 1 if (lap in sc_laps or lap in vsc_laps) else 0
 
                     base_time = self.predict_lap(
@@ -155,7 +139,7 @@ class PitStopSimulator:
                         safety_car=safety_car_flag
                     )
 
-                    # Faktorët e ngjarjeve
+
                     if lap in sc_laps:
                         lap_time = base_time * self.sc_time_multiplier
                     elif lap in vsc_laps:
@@ -167,7 +151,7 @@ class PitStopSimulator:
 
                     total_time += lap_time
 
-                # Pit-stop
+
                 if idx < len(pit_windows):
                     if pit_lap in sc_laps or pit_lap + 1 in sc_laps:
                         total_time += self.sc_pit_penalty
@@ -180,15 +164,10 @@ class PitStopSimulator:
 
             return total_time
 
-    # ═══════════════════════════════════════════════════════════
-    # GJET STRATEGJINË OPTIMALE PËR NJË SKENAR TË CAKTUAR
-    # ═══════════════════════════════════════════════════════════
+
     def find_optimal(self, total_laps, track_temp=30,
                      sc_lap=None, sc_duration=4, forced_compound=None):
-        """
-        Gjen strategjinë optimale për skenarin e dhënë.
-        Kthen edhe sc_lap dhe sc_duration në rezultat.
-        """
+
         best_time = float('inf')
         best_strategy = None
 

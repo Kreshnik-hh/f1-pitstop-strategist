@@ -1,12 +1,4 @@
-"""
-Statistical significance tests for strategy improvement and model comparison.
-Produces:
-  - Shapiro-Wilk normality test on paired differences
-  - Paired t-test OR Wilcoxon signed-rank test (whichever fits)
-  - 95% confidence interval of mean delta
-  - Cohen's d effect size
-  - Per-race table (for appendix)
-"""
+
 import sys, os
 from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -18,12 +10,10 @@ from scipy import stats
 
 os.makedirs('outputs', exist_ok=True)
 
-# ───────────────────────────────────────────────────────────
-# 1) Strategy improvement: paired baseline vs recommended
-# ───────────────────────────────────────────────────────────
+
 df = pd.read_csv('outputs/Tabela_3_raw.csv')
 
-# Delta = baseline - recommended  (positive = improvement)
+
 deltas = (df['Baseline_s'] - df['Recommended_s']).values
 n = len(deltas)
 mean_d = deltas.mean()
@@ -39,12 +29,10 @@ print(f"Std deviation          : {sd_d:.3f} s")
 print(f"Std error of the mean  : {sem_d:.3f} s")
 print()
 
-# Normality
 sw_stat, sw_p = stats.shapiro(deltas)
 print(f"Shapiro-Wilk normality : W = {sw_stat:.4f}, p = {sw_p:.4f}")
 normal = sw_p > 0.05
 
-# Test selection
 if normal:
     t_stat, p_val = stats.ttest_rel(df['Baseline_s'], df['Recommended_s'])
     test_name = "Paired t-test (two-sided)"
@@ -56,7 +44,6 @@ else:
                                   alternative='two-sided')
     t_stat = stat
     test_name = "Wilcoxon signed-rank (two-sided)"
-    # Bootstrap 95% CI for the mean
     rng = np.random.default_rng(42)
     boots = [deltas[rng.integers(0, n, n)].mean() for _ in range(10_000)]
     ci_lo, ci_hi = np.percentile(boots, [2.5, 97.5])
@@ -64,7 +51,6 @@ else:
 print(f"{test_name}: stat = {t_stat:.4f}, p = {p_val:.4f}")
 print(f"95% CI of mean delta   : [{ci_lo:+.3f}, {ci_hi:+.3f}] s")
 
-# Cohen's d (paired): mean_delta / sd_delta
 cohen_d = mean_d / sd_d if sd_d > 0 else float('inf')
 interp = (
     "negligible" if abs(cohen_d) < 0.2 else
@@ -77,7 +63,6 @@ print(f"Conclusion             : " +
       ("SIGNIFICANT at α=0.05" if p_val < 0.05 else "NOT significant at α=0.05"))
 print()
 
-# Save results for the thesis
 with open('outputs/statistical_results.txt', 'w', encoding='utf-8') as f:
     f.write(f"n = {n}\n")
     f.write(f"Mean delta = {mean_d:+.3f} s\n")
@@ -88,9 +73,7 @@ with open('outputs/statistical_results.txt', 'w', encoding='utf-8') as f:
     f.write(f"95% CI = [{ci_lo:+.3f}, {ci_hi:+.3f}] s\n")
     f.write(f"Cohen's d = {cohen_d:+.3f} ({interp})\n")
 
-# ───────────────────────────────────────────────────────────
-# 2) Model comparison: Linear vs RF vs XGBoost (paired residuals)
-# ───────────────────────────────────────────────────────────
+
 print("=" * 65)
 print("MODEL COMPARISON — PAIRED RESIDUAL TESTS")
 print("=" * 65)
@@ -115,7 +98,6 @@ preds = {
     'RandomForest':     joblib.load('models_saved/RandomForest.pkl').predict(X_test),
     'XGBoost':          joblib.load('models_saved/XGBoost.pkl').predict(X_test),
 }
-# Absolute errors per row — paired test compares |residual| distributions
 errors = {name: np.abs(y_test - pred) for name, pred in preds.items()}
 
 pairs = [
